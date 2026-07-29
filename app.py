@@ -59,6 +59,7 @@ with st.sidebar:
 
     st.divider()
     st.markdown("**Model**")
+    default_model = "gemma4:31b-cloud"
     model_names = []
     try:
         import ollama
@@ -67,12 +68,9 @@ with st.sidebar:
     except Exception:
         pass
     if model_names:
-        sel = st.selectbox("Ollama model", model_names, index=0, label_visibility="collapsed")
-        st.session_state.model = sel
-    else:
-        st.caption("No Ollama models detected")
-        if "model" not in st.session_state or not st.session_state.model:
-            st.session_state.model = "gemma4:31b-cloud"
+        default_model = model_names[0]
+    model_val = st.text_input("Model name", value=default_model, key="model_input")
+    st.session_state.model = model_val.strip() if model_val.strip() else default_model
 
     st.markdown("**Direct API**")
     ep = st.text_input("Endpoint", key="chat_endpoint")
