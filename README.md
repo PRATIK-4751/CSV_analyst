@@ -1,75 +1,55 @@
 # AI CSV Analyst
 
-A data analysis tool that accepts CSV files and provides three modes of analysis: automated exploratory data analysis, SQL querying, and natural language chat with chart generation.
+Upload a spreadsheet. Get instant answers.
 
-## Features
+## What it does
 
-**Auto EDA** -- On upload, generates column summaries, numeric statistics with skew detection, categorical frequency charts, histograms with mean markers, missing value report, and correlation heatmap with strongest pair highlights.
+Three ways to understand your data:
 
-**SQL Query** -- Run SQL directly against the loaded CSV using DuckDB. Results display as a table. Select x/y columns from any result to render a bar, line, scatter, or pie chart inline.
+**Auto EDA** -- Upload a CSV file. The app automatically scans every column, spots patterns, highlights missing values, and draws charts. No clicks needed.
 
-**AI Chat** -- Ask questions in plain English. The assistant receives column names, types, and five sample rows, then returns text answers. It can request a chart by embedding a structured JSON block in its response, which the UI renders automatically.
+**SQL Query** -- Write simple questions about your data. Think "show me sales over 1000" or "total by region." Results appear as a table. Pick columns to turn them into a chart.
 
-## Architecture
+**AI Chat** -- Ask questions in plain English. "What is the average order value?" or "Which product sells the most?" The assistant reads your data and replies with numbers, comparisons, and charts.
+
+## How it works
 
 ```
-CSV file  -->  Pandas DataFrame  -->  Streamlit UI
-                                         |-- Plotly (EDA charts)
-                                         |-- DuckDB (SQL queries)
-                                         |-- Ollama / OpenAI API (chat)
+Your file --> App reads it --> You explore it
+                                |-- Auto charts
+                                |-- Search by SQL
+                                |-- Ask in English
 ```
 
-Data never leaves your machine when using Ollama locally. For cloud deployment, a Direct API mode lets you point at any OpenAI-compatible endpoint.
+Everything runs on your machine. Your data stays with you.
 
-## Tech Stack
+## How to run
 
-Python 3.11, Streamlit, Pandas, Plotly, DuckDB, Ollama, OpenAI SDK.
-
-## Setup
-
-### Local
+### On your computer
 
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Make sure Ollama is running if you intend to use local models. Any model pulled into Ollama will appear in the sidebar dropdown. Cloud models hosted through Ollama (e.g. gemma4:31b-cloud) work as well, provided Ollama has the necessary credentials configured.
+Make sure Ollama is running if you want to use the AI Chat with local models.
 
-### Streamlit Cloud
+### On the cloud (Streamlit Cloud)
 
-1. Fork or push this repository to GitHub.
-2. Log in to [Streamlit Cloud](https://streamlit.io/cloud) and create a new app pointing at the repository.
-3. Set the Python version to 3.11 in the Advanced settings if needed (Streamlit Cloud defaults to 3.9 and up).
-4. For chat to work on Streamlit Cloud, fill in the **Endpoint** and **API Key** fields in the sidebar with any OpenAI-compatible provider (OpenAI, Groq, Together, etc.). The Direct API mode activates automatically when an endpoint is provided.
+1. Push this repo to GitHub.
+2. Go to [streamlit.io/cloud](https://streamlit.io/cloud), connect your GitHub, and point it at this repo.
+3. For AI Chat to work on the cloud, paste an API Endpoint and API Key in the sidebar (OpenAI, Groq, or any provider works).
 
-## Configuration
+## What you need
 
-All configuration happens through the sidebar:
+Python 3.9+, a browser, and a CSV file to analyze.
 
-- **Model dropdown** -- populated live from `ollama list`. Select any installed model.
-- **Endpoint** -- optional. When filled, the app switches to an OpenAI-compatible client and routes chat through this URL.
-- **API Key** -- required when Endpoint is set.
-
-When both Endpoint and an Ollama model are configured, Endpoint takes priority.
-
-## Project Structure
+## Project files
 
 ```
 AI_CSV_Analyst/
-  app.py              -- main application (three tabs: EDA, SQL, Chat)
-  requirements.txt    -- Python dependencies
-  sample_sales.csv    -- test dataset (22 rows, transactional sales)
+  app.py              -- the main app
+  requirements.txt    -- what to install
+  sample_sales.csv    -- sample data to try
   README.md
 ```
-
-## Usage
-
-1. Open the app. Upload a CSV file through the file uploader in the sidebar.
-2. Use the **Auto EDA** tab to inspect column distributions, missing values, and correlations.
-3. Use the **SQL Query** tab to write queries. Click any example pill to run it immediately. Visualize results with the chart controls below the table.
-4. Use the **AI Chat** tab to ask questions about the data. Charts appear inline when the model requests them.
-
-## Motivation
-
-Built as a portfolio project demonstrating end-to-end data analysis tooling: CSV ingestion, automated statistics, interactive SQL, natural language querying, and dynamic chart rendering within a single-page application.
