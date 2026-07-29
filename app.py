@@ -1,0 +1,437 @@
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import json
+import re
+import time
+
+st.set_page_config(page_title="AI CSV Analyst", layout="wide", initial_sidebar_state="expanded")
+
+st.markdown("""
+<style>
+    .block-container { padding-top: 2rem !important; max-width: 1200px; }
+    .section-title { font-size: 1.1rem; font-weight: 500; margin: 1.5rem 0 0.75rem 0; }
+    .stat-line { font-size: 0.8rem; margin-top: -0.25rem; }
+    kbd { font-family: 'SF Mono', 'JetBrains Mono', monospace; font-size: 0.8em; }
+    hr { margin: 1.5rem 0; }
+    .tag { display: inline-block; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.1rem 0.4rem; border-radius: 9999px; font-family: 'SF Mono', monospace; font-weight: 500; }
+    [data-testid="stChatMessageContent"] p { margin: 0; }
+</style>
+""", unsafe_allow_html=True)
+
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+if "df" not in st.session_state:
+    st.session_state.df = None
+if "df_name" not in st.session_state:
+    st.session_state.df_name = ""
+if "model" not in st.session_state:
+    st.session_state.model = ""
+if "sql_result" not in st.session_state:
+    st.session_state.sql_result = None
+if "sql_text" not in st.session_state:
+    st.session_state.sql_text = ""
+if "pending_chat" not in st.session_state:
+    st.session_state.pending_chat = None
+
+with st.sidebar:
+    st.markdown("#### AI CSV Analyst")
+    st.divider()
+
+    st.file_uploader("Upload CSV", type="csv", key="uploader")
+    if st.session_state.uploader is not None:
+        try:
+            df_new = pd.read_csv(st.session_state.uploader)
+            st.session_state.df = df_new
+            st.session_state.df_name = st.session_state.uploader.name
+            st.session_state.messages = []
+            st.session_state.sql_result = None
+            st.session_state.sql_text = ""
+        except Exception as ex:
+            st.error(f"Failed: {ex}")
+
+    if st.session_state.df is not None:
+        df = st.session_state.df
+        with st.container(border=True):
+            st.markdown(f"**{st.session_state.df_name}**")
+            st.caption(f"{df.shape[0]:,} rows &times; {df.shape[1]} cols &middot; {df.memory_usage(deep=True).sum() / 1024:.0f} KB")
+
+    st.divider()
+    st.markdown("**Model**")
+    model_names = []
+    try:
+        import ollama
+        raw = ollama.list()
+        model_names = [m.model for m in raw.models]
+    except Exception:
+        pass
+    if model_names:
+        sel = st.selectbox("Ollama model", model_names, index=0, label_visibility="collapsed")
+        st.session_state.model = sel
+    else:
+        st.caption("No Ollama models detected")
+        if "model" not in st.session_state or not st.session_state.model:
+            st.session_state.model = "gemma4:31b-cloud"
+
+    st.markdown("**Direct API**")
+    ep = st.text_input("Endpoint", key="chat_endpoint")
+    st.session_state.api_endpoint = ep.strip() if ep else ""
+    ak = st.text_input("API Key", type="password", key="chat_apikey")
+    st.session_state.api_key = ak.strip() if ak else ""
+
+    if st.session_state.df is not None:
+        st.divider()
+        st.markdown("**Columns**")
+        for c in st.session_state.df.columns:
+            dtype = st.session_state.df[c].dtype
+            miss = st.session_state.df[c].isna().sum()
+            is_num = pd.api.types.is_numeric_dtype(dtype)
+            tag = "num" if is_num else "cat"
+            m = f'<span class="tag" style="background:var(--pastel-blue, #E1F3FE);color:var(--pastel-blue-text, #1F6C9F)">{miss}</span>' if miss else ""
+            st.markdown(f'<div style="font-size:0.8rem;padding:0.15rem 0;display:flex;align-items:center;gap:0.3rem;"><span class="tag" style="background:var(--tag-bg, #E8E8E8)">{tag}</span><code style="font-size:0.8rem;">{c}</code>{m}</div>', unsafe_allow_html=True)
+
+if st.session_state.df is None:
+    st.markdown("""
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:70vh;text-align:center;">
+        <div style="width:48px;height:48px;border:2px solid;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:1.5rem;opacity:0.4;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+        </div>
+        <h3 style="margin:0;font-weight:500;">Upload a CSV to get started</h3>
+        <p style="margin-top:0.5rem;max-width:360px;opacity:0.7;">Auto EDA and AI chat over your data. All processing is local with Ollama.</p>
+    </div>
+    """, unsafe_allow_html=True)
+    st.stop()
+
+df = st.session_state.df
+num_cols = df.select_dtypes(include="number").columns.tolist()
+cat_cols = df.select_dtypes(exclude="number").columns.tolist()
+
+tab1, tab2, tab3 = st.tabs(["Auto EDA", "SQL Query", "AI Chat"])
+
+with tab1:
+    k1, k2, k3, k4, k5, k6 = st.columns(6)
+    with k1: st.metric("Rows", f"{df.shape[0]:,}")
+    with k2: st.metric("Columns", df.shape[1])
+    with k3: st.metric("Numeric", len(num_cols))
+    with k4: st.metric("Categorical", len(cat_cols))
+    with k5: st.metric("Missing", int(df.isna().sum().sum()))
+    with k6: st.metric("Duplicates", int(df.duplicated().sum()))
+
+    st.markdown("### Column Summary")
+    col_info = pd.DataFrame({
+        "Column": df.columns,
+        "Type": [str(df[c].dtype) for c in df.columns],
+        "Non-Null": [df[c].notna().sum() for c in df.columns],
+        "Null %": [f"{df[c].isna().mean()*100:.1f}%" for c in df.columns],
+        "Unique": [df[c].nunique() for c in df.columns],
+    })
+    st.dataframe(col_info, use_container_width=True, hide_index=True)
+
+    if num_cols:
+        st.markdown("### Numeric Summary")
+        stats = df[num_cols].describe().T
+        stats["skew"] = df[num_cols].skew()
+        stats["null"] = df[num_cols].isna().sum()
+        st.dataframe(stats.round(2), use_container_width=True)
+
+        high_skew = stats["skew"].dropna()
+        if len(high_skew):
+            skewed = high_skew[high_skew.abs() > 1]
+            if len(skewed):
+                with st.container(border=True):
+                    st.markdown(f"**Skewed columns** (|skew| > 1):")
+                    for c in skewed.index:
+                        st.markdown(f"- {c} &mdash; skew = {skewed[c]:.1f}", unsafe_allow_html=True)
+
+    if cat_cols:
+        st.markdown("### Categorical Columns")
+        cat_grid = st.columns(2)
+        for i, c in enumerate(cat_cols):
+            vc = df[c].value_counts().head(8)
+            with cat_grid[i % 2]:
+                st.markdown(f"**{c}** &mdash; {df[c].nunique()} unique, top: {vc.index[0]} ({vc.iloc[0]})", unsafe_allow_html=True)
+                fig = px.bar(x=vc.index.astype(str), y=vc.values,
+                             labels={"x": "", "y": ""}, height=220)
+                fig.update_layout(margin=dict(l=10,r=10,t=10,b=20), showlegend=False,
+                                  xaxis_tickfont_size=10, yaxis_tickfont_size=10)
+                st.plotly_chart(fig, use_container_width=True)
+
+    st.markdown("### Distributions")
+    if num_cols:
+        for i in range(0, len(num_cols), 2):
+            row_cols = num_cols[i:i+2]
+            dist_cols = st.columns(len(row_cols))
+            for j, c in enumerate(row_cols):
+                with dist_cols[j]:
+                    fig = px.histogram(df, x=c, marginal="box", height=280)
+                    fig.update_layout(showlegend=False, margin=dict(l=10,r=10,t=10,b=20),
+                                      xaxis_title=c, yaxis_title="",
+                                      xaxis_tickfont_size=10, yaxis_tickfont_size=10)
+                    mean_val = df[c].mean()
+                    fig.add_vline(x=mean_val, line_dash="dash", line_color="#E74C3C",
+                                  annotation_text=f"mean={mean_val:.1f}", annotation_position="top",
+                                  annotation_font_size=10)
+                    st.plotly_chart(fig, use_container_width=True)
+                    st.markdown(f'<div class="stat-line">Min {df[c].min():.2f} &middot; Max {df[c].max():.2f} &middot; Mean {mean_val:.2f} &middot; Std {df[c].std():.2f}</div>', unsafe_allow_html=True)
+
+    st.markdown("### Missing Values")
+    miss = df.isna().sum()
+    miss = miss[miss > 0]
+    if not miss.empty:
+        for c in miss.index:
+            st.markdown(f"- **{c}**: {miss[c]:,} missing ({miss[c]/len(df)*100:.1f}%)")
+        fig = px.bar(x=miss.index, y=miss.values, labels={"x": "", "y": "Count"}, height=300)
+        fig.update_layout(margin=dict(l=10,r=10,t=10,b=20),
+                          xaxis_tickfont_size=10, yaxis_tickfont_size=10)
+        st.plotly_chart(fig, use_container_width=True)
+    else:
+        st.info("No missing values in any column.")
+
+    if len(num_cols) >= 2:
+        st.markdown("### Correlation")
+        corr = df[num_cols].corr()
+        fig = go.Figure(data=go.Heatmap(
+            z=corr.round(2).values,
+            x=list(corr.columns),
+            y=list(corr.index),
+            colorscale="RdBu_r",
+            showscale=True,
+            hoverongaps=False,
+            text=corr.round(2).values,
+            texttemplate="%{text}",
+            textfont={"size": 11},
+        ))
+        fig.update_layout(height=420, margin=dict(l=10,r=10,t=10,b=20),
+                          xaxis_tickfont_size=10, yaxis_tickfont_size=10)
+        fig.update_xaxes(tickangle=45)
+        st.plotly_chart(fig, use_container_width=True)
+
+        high_corr = []
+        for i in range(len(corr.columns)):
+            for j in range(i):
+                if abs(corr.iloc[i, j]) > 0.7:
+                    high_corr.append(f"- **{corr.columns[i]}** &times; **{corr.columns[j]}** &mdash; r = {corr.iloc[i, j]:.2f}")
+        if high_corr:
+            with st.container(border=True):
+                st.markdown("**Strong correlations** (|r| > 0.7):")
+                for line in high_corr:
+                    st.markdown(line, unsafe_allow_html=True)
+
+with tab2:
+    st.markdown("### Query")
+    with st.container(border=True):
+        st.markdown(f"Write SQL against **{st.session_state.df_name}**. The table is named `data`.")
+    with st.expander("Column names and types"):
+        st.dataframe(pd.DataFrame({
+            "Column": df.columns,
+            "Type": [str(df[c].dtype) for c in df.columns],
+        }), use_container_width=True, hide_index=True)
+
+    examples = ["SELECT * FROM data LIMIT 10",
+                 "SELECT COUNT(*), COUNT(DISTINCT " + (num_cols[0] if num_cols else "column1") + ") FROM data",
+                 "SELECT * FROM data ORDER BY " + (num_cols[0] if num_cols else "column1") + " DESC LIMIT 5"]
+    if num_cols:
+        examples.append(f"SELECT {num_cols[0]}, AVG({num_cols[1]}) FROM data GROUP BY {num_cols[0]} ORDER BY 2 DESC" if len(num_cols) > 1 else "")
+    examples = [e for e in examples if e]
+
+    sql = st.text_area("SQL", height=120, value=st.session_state.sql_text, placeholder="SELECT * FROM data LIMIT 10")
+    c1, c2 = st.columns([1, 5])
+    with c1:
+        run = st.button("Run", type="primary")
+    with c2:
+        if examples:
+            eg = st.pills("Examples", examples, label_visibility="collapsed")
+            if eg and eg != st.session_state.get("_prev_pill"):
+                st.session_state._prev_pill = eg
+                st.session_state.sql_text = eg
+                st.session_state.sql_auto_run = True
+                st.rerun()
+
+    if (run or st.session_state.pop("sql_auto_run", False)) and sql.strip():
+        try:
+            import duckdb
+            con = duckdb.connect()
+            con.register("data", df)
+            t0 = time.time()
+            result = con.execute(sql.strip()).df()
+            elapsed = time.time() - t0
+            st.session_state.sql_result = result
+            st.session_state.sql_text = sql.strip()
+            st.success(f"{len(result)} rows in {elapsed:.3f}s")
+        except Exception as ex:
+            st.error(f"Query failed: {ex}")
+
+    if st.session_state.sql_result is not None:
+        result = st.session_state.sql_result
+        num_result = result.select_dtypes(include="number").columns.tolist()
+        st.dataframe(result, use_container_width=True, hide_index=True)
+        if len(num_result) > 0 and len(result) > 1:
+            st.markdown("### Visualize")
+            vcol1, vcol2, vcol3 = st.columns(3)
+            with vcol1:
+                ct = st.selectbox("Type", ["bar", "line", "scatter", "pie"], key="sql_ctype")
+            with vcol2:
+                vx = st.selectbox("X", result.columns, key="sql_cx")
+            with vcol3:
+                vy = st.selectbox("Y", num_result, key="sql_cy")
+            if ct == "bar":
+                fig = px.bar(result, x=vx, y=vy)
+            elif ct == "line":
+                fig = px.line(result, x=vx, y=vy)
+            elif ct == "scatter":
+                fig = px.scatter(result, x=vx, y=vy)
+            elif ct == "pie":
+                fig = px.pie(result, names=vx, values=vy)
+            fig.update_layout(margin=dict(l=10,r=10,t=10,b=20))
+            st.plotly_chart(fig, use_container_width=True)
+
+with tab3:
+    with st.container(border=True):
+        st.markdown(f"Ask questions about **{st.session_state.df_name}**. The AI responds with analysis and charts when relevant.")
+
+    st.markdown("**Try asking:**")
+    eg_cols = st.columns(3)
+    eg_prompts = ["Top categories by sales", "Product with highest profit",
+                 "Correlation between discount and profit", "Region-wise performance",
+                 "Monthly sales trend", "Key insights from this data"]
+    for i, q in enumerate(eg_prompts):
+        with eg_cols[i % 3]:
+            if st.button(q, key=f"eg_{i}"):
+                st.session_state.pending_chat = q
+
+    ctx = st.session_state.messages
+    if ctx:
+        st.caption(f"{len([m for m in ctx if m['role']=='user'])} questions · {len([m for m in ctx if m['role']=='assistant'])} responses")
+    if ctx and st.button("Clear chat", key="clear_chat"):
+        st.session_state.messages = []
+        st.rerun()
+
+    for msg in ctx:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+            if "charts" in msg:
+                for fig in msg["charts"]:
+                    st.plotly_chart(fig, use_container_width=True)
+
+    prompt = None
+    if st.session_state.pending_chat:
+        prompt = st.session_state.pending_chat
+        st.session_state.pending_chat = None
+
+    inp = st.chat_input("Ask about your data...")
+    if inp:
+        prompt = inp
+
+    if prompt:
+        st.session_state.messages.append({"role": "user", "content": prompt})
+        with st.chat_message("user"):
+            st.markdown(prompt)
+
+        with st.chat_message("assistant"):
+            info = f"Dataset: {st.session_state.df_name}\n"
+            info += f"Shape: {df.shape[0]} rows x {df.shape[1]} columns\n"
+            info += f"Numeric columns: {num_cols}\n"
+            info += f"Categorical columns: {cat_cols}\n"
+            info += "Column details:\n"
+            for c in df.columns:
+                dtype = df[c].dtype
+                sample = df[c].dropna().head(3).tolist()
+                info += f"  - {c} ({dtype}): sample values {sample}\n"
+
+            sys_prompt = (
+                "You are a precise data analyst. The dataset info is below.\n\n"
+                f"{info}\n"
+                "Answer the user's question about this data. "
+                "Be concise and specific. Include exact numbers and comparisons. "
+                "If a chart helps, embed a JSON block:\n"
+                '```json\n{"chart": {"type": "bar|line|scatter|pie|histogram|box", '
+                '"x": "col", "y": "col", "title": "..."}}\n```\n'
+                "Use exact column names."
+            )
+
+            place = st.empty()
+            status_msg = st.status("Thinking...", expanded=False)
+
+            try:
+                full = ""
+                msgs_for_api = [{"role": "system", "content": sys_prompt}]
+                for msg in st.session_state.messages:
+                    msgs_for_api.append({"role": msg["role"], "content": msg["content"]})
+
+                if st.session_state.api_endpoint:
+                    from openai import OpenAI
+                    client = OpenAI(
+                        api_key=st.session_state.api_key,
+                        base_url=st.session_state.api_endpoint,
+                    )
+                    stream = client.chat.completions.create(
+                        model=st.session_state.model,
+                        messages=msgs_for_api,
+                        stream=True,
+                    )
+                    status_msg.update(state="running", label="Generating...")
+                    for chunk in stream:
+                        token = chunk.choices[0].delta.content or ""
+                        full += token
+                        place.markdown(full + "▌")
+                else:
+                    import ollama
+                    stream = ollama.chat(
+                        model=st.session_state.model,
+                        messages=msgs_for_api,
+                        stream=True,
+                    )
+                    status_msg.update(state="running", label="Generating...")
+                    for chunk in stream:
+                        token = chunk["message"]["content"]
+                        full += token
+                        place.markdown(full + "▌")
+
+                status_msg.update(state="complete", label="Done", expanded=False)
+                answer = full
+
+            except Exception as e:
+                status_msg.update(state="error", label="Failed")
+                answer = f"**Error:** `{e}`"
+
+            charts = []
+            for match in re.finditer(r"```json\n(.*?)\n```", answer, re.DOTALL):
+                try:
+                    spec = json.loads(match.group(1))
+                    c = spec.get("chart", spec)
+                    t = c.get("type", "")
+                    x = c.get("x")
+                    y = c.get("y")
+                    title = c.get("title", "")
+                    color_seq = px.colors.qualitative.Plotly
+                    if t == "bar" and x and y:
+                        fig = px.bar(df, x=x, y=y, title=title, color_discrete_sequence=color_seq)
+                    elif t == "line" and x and y:
+                        fig = px.line(df, x=x, y=y, title=title, color_discrete_sequence=color_seq)
+                    elif t == "scatter" and x and y:
+                        fig = px.scatter(df, x=x, y=y, title=title, color_discrete_sequence=color_seq)
+                    elif t == "pie" and x:
+                        fig = px.pie(df, names=x, values=y, title=title, color_discrete_sequence=color_seq)
+                    elif t == "histogram" and x:
+                        fig = px.histogram(df, x=x, title=title, color_discrete_sequence=color_seq)
+                    elif t == "box" and x:
+                        fig = px.box(df, x=x, y=y, title=title, color_discrete_sequence=color_seq)
+                    else:
+                        continue
+                    fig.update_layout(margin=dict(l=10,r=10,t=30,b=20))
+                    charts.append(fig)
+                except Exception:
+                    pass
+
+            cleaned = re.sub(r"```json\n.*?\n```", "", answer, flags=re.DOTALL).strip()
+            place.markdown(cleaned or "_No text response._")
+            for fig in charts:
+                st.plotly_chart(fig, use_container_width=True)
+
+            st.session_state.messages.append({"role": "assistant", "content": cleaned, "charts": charts})
