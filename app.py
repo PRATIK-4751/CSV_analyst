@@ -8,6 +8,19 @@ import time
 
 st.set_page_config(page_title="AI CSV Analyst", layout="wide", initial_sidebar_state="expanded")
 
+cloud_defaults = {
+    "endpoint": "",
+    "api_key": "",
+    "model": "",
+}
+try:
+    nv = st.secrets.get("nvidia", {})
+    cloud_defaults["endpoint"] = nv.get("endpoint", "")
+    cloud_defaults["api_key"] = nv.get("api_key", "")
+    cloud_defaults["model"] = nv.get("model", "")
+except Exception:
+    pass
+
 st.markdown("""
 <style>
     .block-container { padding-top: 2rem !important; max-width: 1200px; }
@@ -59,7 +72,7 @@ with st.sidebar:
 
     st.divider()
     st.markdown("**Model**")
-    default_model = "gemma4:31b-cloud"
+    default_model = cloud_defaults["model"] or "gemma4:31b-cloud"
     model_names = []
     try:
         import ollama
@@ -68,14 +81,14 @@ with st.sidebar:
     except Exception:
         pass
     if model_names:
-        default_model = model_names[0]
+        default_model = model_names[0] if not cloud_defaults["model"] else cloud_defaults["model"]
     model_val = st.text_input("Model name", value=default_model, key="model_input")
     st.session_state.model = model_val.strip() if model_val.strip() else default_model
 
     st.markdown("**Direct API**")
-    ep = st.text_input("Endpoint", key="chat_endpoint")
+    ep = st.text_input("Endpoint", value=cloud_defaults["endpoint"], key="chat_endpoint")
     st.session_state.api_endpoint = ep.strip() if ep else ""
-    ak = st.text_input("API Key", type="password", key="chat_apikey")
+    ak = st.text_input("API Key", type="password", value=cloud_defaults["api_key"], key="chat_apikey")
     st.session_state.api_key = ak.strip() if ak else ""
 
     if st.session_state.df is not None:

@@ -38,7 +38,8 @@ Make sure Ollama is running if you want to use the AI Chat with local models.
 
 1. Push this repo to GitHub.
 2. Go to [streamlit.io/cloud](https://streamlit.io/cloud), connect your GitHub, and point it at this repo.
-3. For AI Chat to work on the cloud, paste an API Endpoint and API Key in the sidebar (OpenAI, Groq, or any provider works).
+3. In the Streamlit Cloud dashboard, go to Settings > Secrets and paste the content from your local `.streamlit/secrets.toml` file (or add your own API key, endpoint, and model name under `[nvidia]` section).
+4. Deploy. The AI Chat works immediately. Optionally override endpoint, key, or model in the sidebar anytime.
 
 ## What you need
 
