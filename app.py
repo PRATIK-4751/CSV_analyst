@@ -121,6 +121,7 @@ if st.session_state.df is None:
         <p style="margin-top:0.5rem;max-width:360px;opacity:0.7;">Auto EDA and AI chat over your data. Works with Ollama or any OpenAI-compatible API.</p>
     </div>
 """, unsafe_allow_html=True)
+    st.stop()
 
 if st.session_state.get("dark_mode"):
     st.markdown("""
@@ -149,7 +150,6 @@ if st.session_state.get("dark_mode"):
 [data-testid="stExpander"] summary { color: #FAFAFA !important; }
 </style>
 """, unsafe_allow_html=True)
-    st.stop()
 
 df = st.session_state.df
 num_cols = df.select_dtypes(include="number").columns.tolist()
