@@ -30,11 +30,69 @@ st.markdown("""
     hr { margin: 1.5rem 0; }
     .tag { display: inline-block; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.1rem 0.4rem; border-radius: 9999px; font-family: 'SF Mono', monospace; font-weight: 500; }
     [data-testid="stChatMessageContent"] p { margin: 0; }
-    [data-testid="stCheckbox"] label { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; user-select: none; }
-    [data-testid="stCheckbox"] label p { font-size: 0.85rem; }
-    .theme-icon { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; }
-    .theme-icon svg { width: 16px; height: 16px; }
+
+    #theme-wrap { position: fixed; top: 14px; right: 14px; z-index: 9999; display: flex; align-items: center; gap: 6px; }
+    #theme-btn { background: none; border: none; cursor: pointer; padding: 6px; border-radius: 8px; display: flex; align-items: center; justify-content: center; opacity: 0.55; transition: opacity 0.2s; }
+    #theme-btn:hover { opacity: 1; background: rgba(128,128,128,0.12); }
+    #theme-btn svg { width: 18px; height: 18px; }
+
+    [data-theme="dark"] { --bg: #0E1117; --bg2: #1B1E26; --fg: #E8E8E8; --fg2: #B0B0B0; --border: #333; --card: #1A1D24; }
+    [data-theme="dark"] .stApp, [data-theme="dark"] [data-testid="stHeader"], [data-theme="dark"] [data-testid="stToolbar"] { background: var(--bg) !important; }
+    [data-theme="dark"] [data-testid="stSidebar"] { background: var(--bg2) !important; }
+    [data-theme="dark"] [data-testid="stSidebar"] * { color: var(--fg) !important; }
+    [data-theme="dark"] .stApp, [data-theme="dark"] .main, [data-theme="dark"] .block-container { background: var(--bg) !important; }
+    [data-theme="dark"] .stApp p, [data-theme="dark"] .stApp h1, [data-theme="dark"] .stApp h2, [data-theme="dark"] .stApp h3,
+    [data-theme="dark"] .stApp h4, [data-theme="dark"] .stApp h5, [data-theme="dark"] .stApp h6,
+    [data-theme="dark"] .stApp label, [data-theme="dark"] .stApp span, [data-theme="dark"] .stApp li,
+    [data-theme="dark"] .stApp .stMarkdown, [data-theme="dark"] .stApp .stText,
+    [data-theme="dark"] .stApp div, [data-theme="dark"] .stApp [data-testid="stMetricValue"],
+    [data-theme="dark"] .stApp [data-testid="stMetricLabel"], [data-theme="dark"] .stApp code,
+    [data-theme="dark"] .stApp small, [data-theme="dark"] .stApp .st-c0,
+    [data-theme="dark"] .stApp .st-dg, [data-theme="dark"] .stApp [data-testid="stMetricDelta"] { color: var(--fg) !important; }
+    [data-theme="dark"] .stApp [data-testid="stMetricDelta"] { color: var(--fg2) !important; }
+    [data-theme="dark"] [data-testid="stChatMessage"] { background: var(--card) !important; border: 1px solid var(--border) !important; border-radius: 12px; padding: 0.75rem; }
+    [data-theme="dark"] [data-testid="stChatInput"] textarea { background: var(--bg2) !important; color: var(--fg) !important; border: 1px solid var(--border) !important; }
+    [data-theme="dark"] [data-testid="stChatInput"] { background: transparent !important; }
+    [data-theme="dark"] [data-testid="StyledFullScreenButton"] svg { color: var(--fg) !important; }
+    [data-theme="dark"] .stTabs [data-baseweb="tab"] { color: var(--fg2) !important; }
+    [data-theme="dark"] .stTabs [aria-selected="true"] { color: var(--fg) !important; }
+    [data-theme="dark"] [data-testid="stTable"], [data-theme="dark"] .stDataFrame { background: var(--card) !important; color: var(--fg) !important; }
+    [data-theme="dark"] [data-testid="stStatusWidget"] { background: var(--card) !important; border: 1px solid var(--border) !important; }
+    [data-theme="dark"] [data-testid="stExpander"] { background: var(--card) !important; border: 1px solid var(--border) !important; }
+    [data-theme="dark"] [data-testid="stExpander"] summary { color: var(--fg) !important; }
+    [data-theme="dark"] .st-bb, [data-theme="dark"] .st-bc, [data-theme="dark"] .st-at, [data-theme="dark"] .st-au { background: var(--bg2) !important; }
+    [data-theme="dark"] .st-bo, [data-theme="dark"] .st-bn, [data-theme="dark"] .st-bm { background: var(--bg2) !important; }
+    [data-theme="dark"] .stApp .st-bq, [data-theme="dark"] .stApp .st-bp, [data-theme="dark"] .stApp .st-br { background: var(--bg2) !important; }
+    [data-theme="dark"] .row-widget.stSelect > div[data-baseweb="select"] { background: var(--bg2) !important; }
+    [data-theme="dark"] [data-baseweb="select"] * { background: var(--bg2) !important; color: var(--fg) !important; }
+    [data-theme="dark"] [data-baseweb="input"] input { background: var(--bg2) !important; color: var(--fg) !important; }
+    [data-theme="dark"] .st-bx, [data-theme="dark"] .st-by { background: var(--bg2) !important; }
+    [data-theme="dark"] .stTextInput input { background: var(--bg2) !important; color: var(--fg) !important; }
+    [data-theme="dark"] .stNumberInput input { background: var(--bg2) !important; color: var(--fg) !important; }
+    [data-theme="dark"] .stTextArea textarea { background: var(--bg2) !important; color: var(--fg) !important; }
+    [data-theme="dark"] [role="dialog"] { background: var(--bg) !important; }
+    [data-theme="dark"] .st-b { background: var(--bg) !important; }
+    [data-theme="dark"] [data-testid="stFileUploader"] { background: var(--card) !important; border: 1px dashed var(--border) !important; }
+    [data-theme="dark"] [data-testid="baseButton-primary"] { background: #4A90D9 !important; color: #fff !important; }
+    [data-theme="dark"] .tag { --tag-bg: #333 !important; --pastel-blue: #1A2A3A !important; --pastel-blue-text: #7BB8E8 !important; }
 </style>
+<script>
+(function(){
+    const html = document.documentElement;
+    const saved = localStorage.getItem('theme');
+    if (saved === 'dark') { html.setAttribute('data-theme', 'dark'); }
+    window.__toggleTheme = function() {
+        const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+    };
+})();
+</script>
+<div id="theme-wrap"><button id="theme-btn" onclick="__toggleTheme()" title="Toggle theme">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    </svg>
+</button></div>
 """, unsafe_allow_html=True)
 
 if "messages" not in st.session_state:
@@ -92,9 +150,6 @@ with st.sidebar:
     user_ak = st.text_input("API Key", type="password", value="", key="chat_apikey")
     st.session_state.api_key = user_ak.strip() or cloud_defaults["api_key"] or ""
 
-    st.divider()
-    dark_mode = st.checkbox("Dark mode", key="dark_mode")
-
     if st.session_state.df is not None:
         st.divider()
         st.markdown("**Columns**")
@@ -122,34 +177,6 @@ if st.session_state.df is None:
     </div>
 """, unsafe_allow_html=True)
     st.stop()
-
-if st.session_state.get("dark_mode"):
-    st.markdown("""
-<style>
-.stApp { background: #0E1117 !important; }
-.stApp, [data-testid="stSidebar"], [data-testid="stHeader"], [data-testid="stToolbar"] { background: #0E1117 !important; }
-.stApp, .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6,
-.stApp label, .stApp span, .stApp li, .stApp .stMarkdown, .stApp .stText, .stApp div:not([class*="st-b"]) { color: #FAFAFA !important; }
-[data-testid="stSidebar"] { background: #1B1E26 !important; }
-[data-testid="stSidebar"] * { color: #E0E0E0 !important; }
-.stApp [data-testid="stMetricValue"] { color: #FAFAFA !important; }
-.stApp [data-testid="stMetricDelta"] { color: #B0B0B0 !important; }
-[data-testid="stChatMessage"] { background: #1E1E1E !important; border: 1px solid #333 !important; border-radius: 12px; padding: 0.75rem; }
-[data-testid="stChatInput"] textarea { background: #2A2A2A !important; color: #FAFAFA !important; border: 1px solid #444 !important; }
-[data-testid="stChatInput"] { background: transparent !important; }
-.st-bb, .st-bc, .st-at, .st-au { background: #2A2A2A !important; }
-.st-c0 { color: #FAFAFA !important; }
-[data-testid="StyledFullScreenButton"] svg { color: #FAFAFA !important; }
-.stTabs [data-baseweb="tab"] { color: #B0B0B0 !important; }
-.stTabs [aria-selected="true"] { color: #FAFAFA !important; }
-[data-testid="stTable"] { background: #1E1E1E !important; color: #FAFAFA !important; }
-.stDataFrame { background: #1E1E1E !important; }
-.tag { --tag-bg: #333 !important; --pastel-blue: #1A2A3A !important; --pastel-blue-text: #7BB8E8 !important; }
-[data-testid="stStatusWidget"] { background: #1E1E1E !important; border: 1px solid #333 !important; }
-[data-testid="stExpander"] { background: #1E1E1E !important; border: 1px solid #333 !important; }
-[data-testid="stExpander"] summary { color: #FAFAFA !important; }
-</style>
-""", unsafe_allow_html=True)
 
 df = st.session_state.df
 num_cols = df.select_dtypes(include="number").columns.tolist()
