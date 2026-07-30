@@ -30,6 +30,10 @@ st.markdown("""
     hr { margin: 1.5rem 0; }
     .tag { display: inline-block; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.1rem 0.4rem; border-radius: 9999px; font-family: 'SF Mono', monospace; font-weight: 500; }
     [data-testid="stChatMessageContent"] p { margin: 0; }
+    [data-testid="stCheckbox"] label { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; user-select: none; }
+    [data-testid="stCheckbox"] label p { font-size: 0.85rem; }
+    .theme-icon { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; }
+    .theme-icon svg { width: 16px; height: 16px; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -72,7 +76,6 @@ with st.sidebar:
 
     st.divider()
     st.markdown("**Model**")
-    default_model = cloud_defaults["model"] or "gemma4:31b-cloud"
     model_names = []
     try:
         import ollama
@@ -80,16 +83,17 @@ with st.sidebar:
         model_names = [m.model for m in raw.models]
     except Exception:
         pass
-    if model_names:
-        default_model = model_names[0] if not cloud_defaults["model"] else cloud_defaults["model"]
-    model_val = st.text_input("Model name", value=default_model, key="model_input")
-    st.session_state.model = model_val.strip() if model_val.strip() else default_model
+    user_model = st.text_input("Model name", value="", key="model_input")
+    st.session_state.model = user_model.strip() or cloud_defaults["model"] or (model_names[0] if model_names else "gemma4:31b-cloud")
 
     st.markdown("**Direct API**")
-    ep = st.text_input("Endpoint", value=cloud_defaults["endpoint"], key="chat_endpoint")
-    st.session_state.api_endpoint = ep.strip() if ep else ""
-    ak = st.text_input("API Key", type="password", value=cloud_defaults["api_key"], key="chat_apikey")
-    st.session_state.api_key = ak.strip() if ak else ""
+    user_ep = st.text_input("Endpoint", value="", key="chat_endpoint")
+    st.session_state.api_endpoint = user_ep.strip() or cloud_defaults["endpoint"] or ""
+    user_ak = st.text_input("API Key", type="password", value="", key="chat_apikey")
+    st.session_state.api_key = user_ak.strip() or cloud_defaults["api_key"] or ""
+
+    st.divider()
+    dark_mode = st.checkbox("Dark mode", key="dark_mode")
 
     if st.session_state.df is not None:
         st.divider()
@@ -114,9 +118,37 @@ if st.session_state.df is None:
             </svg>
         </div>
         <h3 style="margin:0;font-weight:500;">Upload a CSV to get started</h3>
-        <p style="margin-top:0.5rem;max-width:360px;opacity:0.7;">Auto EDA and AI chat over your data. All processing is local with Ollama.</p>
+        <p style="margin-top:0.5rem;max-width:360px;opacity:0.7;">Auto EDA and AI chat over your data. Works with Ollama or any OpenAI-compatible API.</p>
     </div>
-    """, unsafe_allow_html=True)
+""", unsafe_allow_html=True)
+
+if st.session_state.get("dark_mode"):
+    st.markdown("""
+<style>
+.stApp { background: #0E1117 !important; }
+.stApp, [data-testid="stSidebar"], [data-testid="stHeader"], [data-testid="stToolbar"] { background: #0E1117 !important; }
+.stApp, .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6,
+.stApp label, .stApp span, .stApp li, .stApp .stMarkdown, .stApp .stText, .stApp div:not([class*="st-b"]) { color: #FAFAFA !important; }
+[data-testid="stSidebar"] { background: #1B1E26 !important; }
+[data-testid="stSidebar"] * { color: #E0E0E0 !important; }
+.stApp [data-testid="stMetricValue"] { color: #FAFAFA !important; }
+.stApp [data-testid="stMetricDelta"] { color: #B0B0B0 !important; }
+[data-testid="stChatMessage"] { background: #1E1E1E !important; border: 1px solid #333 !important; border-radius: 12px; padding: 0.75rem; }
+[data-testid="stChatInput"] textarea { background: #2A2A2A !important; color: #FAFAFA !important; border: 1px solid #444 !important; }
+[data-testid="stChatInput"] { background: transparent !important; }
+.st-bb, .st-bc, .st-at, .st-au { background: #2A2A2A !important; }
+.st-c0 { color: #FAFAFA !important; }
+[data-testid="StyledFullScreenButton"] svg { color: #FAFAFA !important; }
+.stTabs [data-baseweb="tab"] { color: #B0B0B0 !important; }
+.stTabs [aria-selected="true"] { color: #FAFAFA !important; }
+[data-testid="stTable"] { background: #1E1E1E !important; color: #FAFAFA !important; }
+.stDataFrame { background: #1E1E1E !important; }
+.tag { --tag-bg: #333 !important; --pastel-blue: #1A2A3A !important; --pastel-blue-text: #7BB8E8 !important; }
+[data-testid="stStatusWidget"] { background: #1E1E1E !important; border: 1px solid #333 !important; }
+[data-testid="stExpander"] { background: #1E1E1E !important; border: 1px solid #333 !important; }
+[data-testid="stExpander"] summary { color: #FAFAFA !important; }
+</style>
+""", unsafe_allow_html=True)
     st.stop()
 
 df = st.session_state.df
