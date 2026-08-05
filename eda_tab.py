@@ -21,6 +21,42 @@ def render_eda_tab(data, numeric_columns, categorical_columns):
     with k6:
         st.metric("Duplicates", int(data.duplicated().sum()))
 
+    st.markdown("### Quick Insights")
+    insights = []
+
+    if len(numeric_columns) >= 2:
+        corr = data[numeric_columns].corr()
+        best = None
+        for i in range(len(corr.columns)):
+            for j in range(i):
+                r = corr.iloc[i, j]
+                if not pd.isna(r) and (best is None or abs(r) > abs(best[2])):
+                    best = (corr.columns[i], corr.columns[j], r)
+        if best is not None:
+            r = best[2]
+            strength = "strong" if abs(r) > 0.7 else ("moderate" if abs(r) > 0.4 else "weak")
+            direction = "positive" if r > 0 else "negative"
+            insights.append(
+                f"- **Top finding:** {best[0]} and {best[1]} have a {strength} {direction} "
+                f"correlation (r = {r:.2f})."
+            )
+
+    for c in numeric_columns:
+        q1 = data[c].quantile(0.25)
+        q3 = data[c].quantile(0.75)
+        iqr = q3 - q1
+        if not iqr:
+            continue
+        n_out = int(((data[c] < q1 - 1.5 * iqr) | (data[c] > q3 + 1.5 * iqr)).sum())
+        if n_out:
+            insights.append(f"- **Outliers:** {c} has {n_out} possible outlier(s) (1.5×IQR rule).")
+
+    if insights:
+        for line in insights:
+            st.markdown(line)
+    else:
+        st.info("No notable insights found.")
+
     st.markdown("### Column Summary")
     col_info = pd.DataFrame({
         "Column": data.columns,
