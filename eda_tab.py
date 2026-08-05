@@ -65,14 +65,14 @@ def render_eda_tab(data, numeric_columns, categorical_columns):
         "Null %": [f"{data[c].isna().mean() * 100:.1f}%" for c in data.columns],
         "Unique": [data[c].nunique() for c in data.columns],
     })
-    st.dataframe(col_info, use_container_width=True, hide_index=True)
+    st.dataframe(col_info, width="stretch", hide_index=True)
 
     if numeric_columns:
         st.markdown("### Numeric Summary")
         stats = data[numeric_columns].describe().T
         stats["skew"] = data[numeric_columns].skew()
         stats["null"] = data[numeric_columns].isna().sum()
-        st.dataframe(stats.round(2), use_container_width=True)
+        st.dataframe(stats.round(2), width="stretch")
 
         high_skew = stats["skew"].dropna()
         if len(high_skew):
@@ -95,7 +95,7 @@ def render_eda_tab(data, numeric_columns, categorical_columns):
                 fig = px.bar(x=vc.index.astype(str), y=vc.values, labels={"x": "", "y": ""}, height=220)
                 fig.update_layout(margin=dict(l=10, r=10, t=10, b=20), showlegend=False,
                                   xaxis_tickfont_size=10, yaxis_tickfont_size=10)
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")
 
     st.markdown("### Distributions")
     if numeric_columns:
@@ -110,7 +110,7 @@ def render_eda_tab(data, numeric_columns, categorical_columns):
                     mean_val = data[c].mean()
                     fig.add_vline(x=mean_val, line_dash="dash", line_color="#E74C3C",
                                   annotation_text=f"mean={mean_val:.1f}", annotation_position="top")
-                    st.plotly_chart(fig, use_container_width=True)
+                    st.plotly_chart(fig, width="stretch")
                     st.markdown(
                         f'Min {data[c].min():.2f} · Max {data[c].max():.2f} · Mean {mean_val:.2f} · Std {data[c].std():.2f}'
                     )
@@ -124,7 +124,7 @@ def render_eda_tab(data, numeric_columns, categorical_columns):
         fig = px.bar(x=miss.index, y=miss.values, labels={"x": "", "y": "Count"}, height=300)
         fig.update_layout(margin=dict(l=10, r=10, t=10, b=20),
                           xaxis_tickfont_size=10, yaxis_tickfont_size=10)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     else:
         st.info("No missing values in any column.")
 
@@ -145,7 +145,7 @@ def render_eda_tab(data, numeric_columns, categorical_columns):
         fig.update_layout(height=420, margin=dict(l=10, r=10, t=10, b=20),
                           xaxis_tickfont_size=10, yaxis_tickfont_size=10)
         fig.update_xaxes(tickangle=45)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
         high_corr = []
         for i in range(len(corr.columns)):

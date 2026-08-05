@@ -29,7 +29,7 @@ def render_sql_tab(data, numeric_columns, data_name):
         st.dataframe(pd.DataFrame({
             "Column": data.columns,
             "Type": [str(data[c].dtype) for c in data.columns],
-        }), use_container_width=True, hide_index=True)
+        }), width="stretch", hide_index=True)
 
     first_num = numeric_columns[0] if numeric_columns else "column1"
     examples = [
@@ -79,7 +79,7 @@ def render_sql_tab(data, numeric_columns, data_name):
     result = st.session_state.get("sql_result")
     if result is not None:
         num_result = result.select_dtypes(include="number").columns.tolist()
-        st.dataframe(result, use_container_width=True, hide_index=True, height=400)
+        st.dataframe(result, width="stretch", hide_index=True, height=400)
         if len(num_result) > 0 and len(result) > 1:
             st.markdown("### Visualize")
             vcol1, vcol2, vcol3 = st.columns(3)
@@ -91,4 +91,4 @@ def render_sql_tab(data, numeric_columns, data_name):
                 vy = st.selectbox("Y", num_result, key="sql_cy")
             fig = _sql_chart(result, ct, vx, vy)
             if fig is not None:
-                st.plotly_chart(fig, use_container_width=True)
+                st.plotly_chart(fig, width="stretch")

@@ -123,7 +123,7 @@ def _render_grounding(sql, result):
         st.code(sql, language="sql")
         if result is not None:
             st.markdown(f"**Result rows** ({len(result)})")
-            st.dataframe(result, use_container_width=True, hide_index=True, height=250)
+            st.dataframe(result, width="stretch", hide_index=True, height=250)
 
 
 def _viz_controls(data, prefix):
@@ -151,7 +151,7 @@ def _viz_controls(data, prefix):
         st.error(f"Could not create chart: {ex}")
     if fig is not None:
         fig.update_layout(margin=dict(l=10, r=10, t=30, b=20))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
 
 def render_chat_tab(data, numeric_cols, cat_cols, data_name):
