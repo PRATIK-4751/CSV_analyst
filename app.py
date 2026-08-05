@@ -317,8 +317,7 @@ def render_chat_tab(data, numeric_cols, cat_cols, data_name):
         st.rerun()
 
     for m in st.session_state.messages:
-        avatar = "🙂" if m["role"] == "user" else "🤖"
-        with st.chat_message(m["role"], avatar=avatar):
+        with st.chat_message(m["role"]):
             st.markdown(m["content"])
 
     with st.expander("Visualize this data"):
@@ -333,10 +332,10 @@ def render_chat_tab(data, numeric_cols, cat_cols, data_name):
         return
 
     st.session_state.messages.append({"role": "user", "content": prompt})
-    with st.chat_message("user", avatar="🙂"):
+    with st.chat_message("user"):
         st.markdown(prompt)
 
-    with st.chat_message("assistant", avatar="🤖"):
+    with st.chat_message("assistant"):
         with st.spinner("Thinking..."):
             reply = _ask_model(
                 st.session_state.messages,
