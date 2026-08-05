@@ -29,7 +29,7 @@ Everything runs on your machine. Your data stays with you.
 
 ```bash
 pip install -r requirements.txt
-streamlit run app.py
+streamlit run main.py
 ```
 
 Make sure Ollama is running if you want to use the AI Chat with local models.
@@ -49,7 +49,10 @@ Python 3.9+, a browser, and a CSV file to analyze.
 
 ```
 AI_CSV_Analyst/
-  app.py              -- the main app
+  main.py             -- entry point (sidebar + tabs)
+  eda_tab.py          -- Auto EDA tab
+  sql_tab.py          -- SQL Query tab
+  chat_tab.py         -- AI Chat tab
   requirements.txt    -- what to install
   sample_sales.csv    -- sample data to try
   README.md
