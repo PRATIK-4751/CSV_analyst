@@ -1,7 +1,8 @@
 # Main app: page setup, sidebar, and the three tabs.
-# Run with: streamlit run main.py
+# Run with: streamlit run main.py  (the cloud entry point is app.py)
 
 import logging
+import os
 
 import pandas as pd
 import streamlit as st
@@ -12,6 +13,17 @@ from sql_tab import render_sql_tab
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s | %(message)s")
 logger = logging.getLogger(__name__)
+
+
+def _env(name):
+    """Read a config value from an environment variable or Streamlit secrets."""
+    value = os.environ.get(name, "")
+    if value:
+        return value
+    try:
+        return st.secrets.get(name, "")
+    except Exception:
+        return ""
 
 st.set_page_config(page_title="AI CSV Analyst", layout="wide", initial_sidebar_state="expanded")
 
@@ -28,12 +40,12 @@ defaults = {
     "messages": [],
     "df": None,
     "df_name": "",
-    "model": "",
+    "model": _env("OPENAI_MODEL"),
     "sql_result": None,
     "sql_text": "",
     "pending_chat": None,
-    "api_key": "",
-    "api_endpoint": "",
+    "api_key": _env("OPENAI_API_KEY"),
+    "api_endpoint": _env("OPENAI_BASE_URL"),
 }
 for k, v in defaults.items():
     st.session_state.setdefault(k, v)
@@ -74,10 +86,11 @@ with st.sidebar:
     except Exception:
         pass
 
+    has_cloud_key = bool(_env("OPENAI_API_KEY"))
     backend = st.selectbox(
         "Backend",
         ["Ollama (local)", "OpenAI-compatible (custom)"],
-        index=0,
+        index=1 if has_cloud_key else 0,
         key="model_backend",
     )
 
